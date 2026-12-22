@@ -173,18 +173,18 @@
             border: 1px solid var(--gold);
             color: var(--gold);
         }
-        .btn-pay-card {
+        .btn-mp {
             display: block;
-            background: #00f3ff;
+            background: var(--neon);
             color: #041019;
-            padding: 11px 14px;
+            padding: 12px 16px;
             text-decoration: none;
             font-weight: bold;
-            border-radius: 5px;
+            border-radius: 6px;
             font-family: 'Orbitron', sans-serif;
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             text-align: center;
-            box-shadow: 0 0 12px rgba(0, 243, 255, 0.45);
+            box-shadow: 0 0 14px rgba(0, 243, 255, 0.45);
         }
         .status-bar {
             background: #020617;
@@ -241,66 +241,6 @@
             gap: 10px;
         }
         canvas { display: none; }
-
-        /* Modal celeste neón al descargar (controlado solo por display) */
-        #modalPagoDescarga {
-            position: fixed;
-            inset: 0;
-            background: rgba(2, 6, 23, 0.88);
-            z-index: 99999;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            backdrop-filter: blur(4px);
-        }
-        .modal-pago-card {
-            background: #050b14;
-            border: 2px solid #00f3ff;
-            box-shadow: 0 0 28px rgba(0, 243, 255, 0.65);
-            border-radius: 14px;
-            max-width: 440px;
-            width: 100%;
-            padding: 24px 20px;
-            text-align: center;
-            color: #e6fbff;
-        }
-        .modal-pago-titulo {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 1.15rem;
-            color: #00f3ff;
-            margin: 8px 0 12px;
-            text-shadow: 0 0 12px rgba(0, 243, 255, 0.7);
-        }
-        .modal-pago-texto {
-            font-size: 0.9rem;
-            color: #cbd5e1;
-            line-height: 1.5;
-            margin: 0 0 18px;
-        }
-        .btn-mp-modal {
-            display: block;
-            background: #00f3ff;
-            color: #041019;
-            font-family: 'Orbitron', sans-serif;
-            font-weight: bold;
-            font-size: 0.88rem;
-            text-decoration: none;
-            padding: 13px 16px;
-            border-radius: 8px;
-            box-shadow: 0 0 16px rgba(0, 243, 255, 0.65);
-            margin-bottom: 12px;
-        }
-        .btn-cerrar-modal {
-            background: transparent;
-            border: 1px solid rgba(0, 243, 255, 0.45);
-            color: #7fdfff;
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 0.85rem;
-            padding: 8px 14px;
-            border-radius: 8px;
-            cursor: pointer;
-        }
     </style>
 </head>
 <body>
@@ -313,7 +253,7 @@
     <div class="demo-banner" id="bannerEstado">
         <div id="textoEstado">
             <span class="demo-pill" id="pillEstado">MODO DEMO</span>
-            Probá el pack sin bloqueos. Las descargas de prueba salen estampadas con <strong>ACTIVA SUSCRIPCION ANUAL</strong>; el pack completo se habilita en tu dominio con pase/checkout.
+            Probá el pack sin bloqueos. Al sellar en demo se descarga con sello <strong>ACTIVA SUSCRIPCION ANUAL</strong>; el pack completo se habilita en tu dominio con pase/checkout.
         </div>
         <label class="pase-toggle">
             <input type="checkbox" id="chkPasePagado">
@@ -375,6 +315,9 @@
         </div>
 
         <button class="btn" id="btnSellar" type="button">📮 Estampar Pack Demo FechaYA</button>
+        <a class="btn-mp" style="margin-top:10px;" href="https://link.mercadopago.com.ar/ventaniyasoluciones" target="_blank" rel="noopener noreferrer">
+            💳 PAGAR SUSCRIPCIÓN ANUAL (MERCADO PAGO)
+        </a>
     </div>
 
     <div class="fijados-section">
@@ -384,40 +327,10 @@
 
     <canvas id="canvasSello"></canvas>
 
-    <div id="modalPagoDescarga" role="dialog" aria-modal="true">
-        <div class="modal-pago-card">
-            <div style="font-size:0.78rem;letter-spacing:2px;color:#00f3ff;">✦ MODO DEMO ✦</div>
-            <h2 class="modal-pago-titulo">ACTIVA SUSCRIPCION ANUAL</h2>
-            <p class="modal-pago-texto">
-                Tu descarga salió estampada en el centro con <strong>ACTIVA SUSCRIPCION ANUAL</strong>. Activá el pase anual para descargar sin esa franja.
-            </p>
-            <a class="btn-mp-modal" href="https://link.mercadopago.com.ar/ventaniyasoluciones" target="_blank" rel="noopener noreferrer">
-                PAGAR SUSCRIPCIÓN ANUAL
-            </a>
-            <button type="button" class="btn-cerrar-modal" id="btnCerrarModalPago">Seguir en la ventana</button>
-        </div>
-    </div>
-
     <script>
+        const URL_MERCADO_PAGO = "https://link.mercadopago.com.ar/ventaniyasoluciones";
         let archivoActual = null;
         const cacheEstampillas = {};
-
-        const modalPago = document.getElementById('modalPagoDescarga');
-        const btnCerrarModalPago = document.getElementById('btnCerrarModalPago');
-
-        function abrirModalPago() {
-            modalPago.style.display = 'flex';
-        }
-        function cerrarModalPago() {
-            modalPago.style.display = 'none';
-        }
-        btnCerrarModalPago.addEventListener('click', cerrarModalPago);
-        modalPago.addEventListener('click', (e) => {
-            if (e.target === modalPago) cerrarModalPago();
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && modalPago.style.display === 'flex') cerrarModalPago();
-        });
 
         function estaPagado() {
             return document.getElementById('chkPasePagado').checked;
@@ -438,7 +351,7 @@
             } else {
                 banner.classList.remove('paid');
                 pill.textContent = 'MODO DEMO';
-                texto.innerHTML = `<span class="demo-pill">MODO DEMO</span> Probá el pack sin bloqueos. Las descargas de prueba salen estampadas con <strong>ACTIVA SUSCRIPCION ANUAL</strong>; el pack completo se habilita en tu dominio con pase/checkout.`;
+                texto.innerHTML = `<span class="demo-pill">MODO DEMO</span> Probá el pack sin bloqueos. Al sellar en demo se descarga con sello <strong>ACTIVA SUSCRIPCION ANUAL</strong>; el pack completo se habilita en tu dominio con pase/checkout.`;
                 if (!btn.disabled) btn.textContent = '📮 Estampar Pack Demo FechaYA';
             }
         }
@@ -605,4 +518,282 @@
         }
 
         function dibujarMatasellos(ctx, x, y, radio, color, fechaCorta, horaMs, codigoCorto) {
-            ctx.save
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(-0.15);
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = Math.max(3, radio * 0.045);
+            ctx.beginPath(); ctx.arc(0, 0, radio, 0, Math.PI * 2); ctx.stroke();
+            ctx.lineWidth = Math.max(1.5, radio * 0.018);
+            ctx.beginPath(); ctx.arc(0, 0, radio * 0.84, 0, Math.PI * 2); ctx.stroke();
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.font = `bold ${Math.round(radio * 0.19)}px 'Special Elite', monospace`;
+            ctx.fillText("FECHAYA", 0, -radio * 0.42);
+            ctx.font = `bold ${Math.round(radio * 0.18)}px 'Share Tech Mono', monospace`;
+            ctx.fillText(fechaCorta, 0, -radio * 0.05);
+            ctx.font = `bold ${Math.round(radio * 0.13)}px 'Share Tech Mono', monospace`;
+            ctx.fillText(horaMs, 0, radio * 0.18);
+            ctx.font = `bold ${Math.round(radio * 0.12)}px 'Share Tech Mono', monospace`;
+            ctx.fillText(`#${codigoCorto}`, 0, radio * 0.52);
+            ctx.restore();
+        }
+
+        function dibujarFranjaDocumento(ctx, docW, docH, pagado) {
+            ctx.save();
+            const texto = pagado
+                ? "PAGO FECHADO — CARGA COMPLETADA"
+                : "DEMO FECHAYA — VISTA PREVIA";
+            const color = pagado ? "#4ade80" : "#f5c451";
+            ctx.font = "bold 18px 'Orbitron', sans-serif";
+            const textW = ctx.measureText(texto).width;
+            const boxW = Math.min(docW - 40, Math.max(340, textW + 32));
+            const boxH = 44;
+            const x = 20;
+            const y = docH - boxH - 20;
+            ctx.fillStyle = "rgba(5, 8, 20, 0.82)";
+            ctx.fillRect(x, y, boxW, boxH);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, boxW, boxH);
+            ctx.fillStyle = color;
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            dibujarTextoAjustado(ctx, texto, x + 14, y + boxH / 2, boxW - 28);
+            ctx.restore();
+        }
+
+        function dibujarSelloAguaGrande(ctx, totalW, docH) {
+            ctx.save();
+            ctx.translate(totalW / 2, docH / 2);
+            ctx.rotate(-0.22);
+            const fontSize = Math.max(36, Math.round(totalW * 0.055));
+            const ancho = totalW * 0.92;
+            const alto = fontSize * 2.15;
+
+            ctx.fillStyle = "rgba(5, 11, 20, 0.52)";
+            ctx.fillRect(-ancho / 2, -alto / 2, ancho, alto);
+            ctx.strokeStyle = "rgba(0, 243, 255, 0.88)";
+            ctx.lineWidth = Math.max(4, Math.round(totalW * 0.004));
+            ctx.strokeRect(-ancho / 2, -alto / 2, ancho, alto);
+
+            ctx.shadowColor = "#00f3ff";
+            ctx.shadowBlur = 22;
+            ctx.fillStyle = "rgba(0, 243, 255, 0.92)";
+            ctx.font = `bold ${fontSize}px 'Orbitron', sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            dibujarTextoAjustado(ctx, "ACTIVA SUSCRIPCION ANUAL", 0, 0, ancho - 48);
+            ctx.restore();
+        }
+
+        function dibujarTextoAjustado(ctx, texto, x, y, maxWidth) {
+            ctx.save();
+            const w = ctx.measureText(texto).width;
+            if (w > maxWidth) {
+                ctx.translate(x, y);
+                ctx.scale(maxWidth / w, 1);
+                ctx.fillText(texto, 0, 0);
+            } else {
+                ctx.fillText(texto, x, y);
+            }
+            ctx.restore();
+        }
+
+        function dispararDescargaCanvas(canvas, nombreArchivo) {
+            if (canvas.toBlob) {
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        const a = document.createElement('a');
+                        a.href = canvas.toDataURL("image/png");
+                        a.download = nombreArchivo;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        return;
+                    }
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = nombreArchivo;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 2500);
+                }, 'image/png');
+            }
+        }
+
+        (async () => {
+            const dev = obtenerInfoDispositivo();
+            document.getElementById('prevDevice').textContent = `${dev.plataforma} | ${dev.modelo}`;
+            actualizarBannerEstado();
+            await cargarEstampillaPorPack(document.getElementById('disenoEstampilla').value);
+        })();
+
+        document.getElementById('btnSellar').addEventListener('click', async () => {
+            if (!archivoActual) {
+                alert("Primero elegí una foto, PDF o sacá una foto.");
+                return;
+            }
+            const btn = document.getElementById('btnSellar');
+            btn.disabled = true;
+            btn.textContent = "⏳ Sellando...";
+
+            try {
+                const pagado = estaPagado();
+                const modoEtiqueta = pagado ? "PAGO FECHADO" : "DEMO FECHAYA";
+                const file = archivoActual;
+                const titulo = document.getElementById('tituloDoc').value.trim() || "Pieza / Documento sin título";
+                const partes = document.getElementById('partesDoc').value.trim() || "Sin referencia";
+                const packElegido = document.getElementById('disenoEstampilla').value;
+                const colorSello = document.getElementById('colorSello').value;
+
+                const ahora = new Date();
+                const isoMs = ahora.toISOString();
+                const localMs = ahora.toLocaleString('es-AR') + `.${String(ahora.getMilliseconds()).padStart(3, '0')} ms`;
+                const fechaCorta = ahora.toLocaleDateString('es-AR');
+                const horaMs = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}:${String(ahora.getSeconds()).padStart(2, '0')}.${String(ahora.getMilliseconds()).padStart(3, '0')}`;
+
+                const [hashReal, gps, docVisual, estampilla] = await Promise.all([
+                    calcularSHA256(file),
+                    obtenerGPSSinTrabar(),
+                    cargarDocumentoVisual(file),
+                    cargarEstampillaPorPack(packElegido)
+                ]);
+                const dev = obtenerInfoDispositivo();
+                document.getElementById('prevGps').textContent = gps.texto;
+
+                const canvas = document.getElementById('canvasSello');
+                const ctx = canvas.getContext('2d');
+                const maxW = 1500;
+                const scale = docVisual.width > maxW ? (maxW / docVisual.width) : 1;
+                const docW = Math.max(900, Math.round(docVisual.width * scale));
+                const docH = Math.round(docVisual.height * scale);
+
+                const padX = 28;
+                const qrSize = Math.min(200, Math.max(130, Math.round(docW * 0.13)));
+                const qrTotal = qrSize + 24;
+                const footerH = Math.max(260, qrTotal + 52);
+
+                canvas.width = docW;
+                canvas.height = docH + footerH;
+
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, docW, docH);
+                ctx.drawImage(docVisual, 0, 0, docW, docH);
+
+                if (estampilla) {
+                    const estW = Math.min(210, Math.max(135, Math.round(docW * 0.15)));
+                    const estH = Math.round(estW * (estampilla.height / estampilla.width));
+                    const estX = docW - estW - 24;
+                    const estY = 24;
+                    ctx.drawImage(estampilla, estX, estY, estW, estH);
+                    dibujarMatasellos(ctx, estX + estW * 0.15, estY + estH * 0.85, estW * 0.35, colorSello, fechaCorta, horaMs, hashReal.slice(0, 8));
+                } else {
+                    const r = Math.min(120, Math.max(80, Math.round(docW * 0.09)));
+                    dibujarMatasellos(ctx, docW - r - 28, r + 28, r, colorSello, fechaCorta, horaMs, hashReal.slice(0, 8));
+                }
+
+                dibujarFranjaDocumento(ctx, docW, docH, pagado);
+
+                ctx.fillStyle = "#050814";
+                ctx.fillRect(0, docH, docW, footerH);
+                ctx.strokeStyle = "#00f3ff";
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.moveTo(0, docH); ctx.lineTo(docW, docH); ctx.stroke();
+
+                const qrBoxX = docW - qrTotal - padX;
+                const qrBoxY = docH + Math.round((footerH - qrTotal) / 2);
+                const prefijoQR = pagado ? "FECHAYA-PAGO" : "FECHAYA-DEMO";
+                const payloadQR = gps.ok
+                    ? `${prefijoQR}|PACK:${packElegido}|UTC:${isoMs}|SHA256:${hashReal.slice(0, 24)}|MAP:https://maps.google.com/?q=${gps.lat},${gps.lon}`
+                    : `${prefijoQR}|PACK:${packElegido}|UTC:${isoMs}|SHA256:${hashReal.slice(0, 24)}`;
+
+                const qrCanvas = await generarQRSeguro(payloadQR, qrSize);
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(qrBoxX, qrBoxY, qrTotal, qrTotal);
+                if (qrCanvas) ctx.drawImage(qrCanvas, qrBoxX + 12, qrBoxY + 12, qrSize, qrSize);
+
+                const textMaxW = Math.max(240, qrBoxX - padX - 24);
+                const fSize = Math.max(15, Math.min(23, Math.round(docW * 0.015)));
+                const lineGap = Math.round((footerH - 40) / 7);
+                let lineY = docH + 26;
+                ctx.textAlign = "left"; ctx.textBaseline = "middle";
+
+                const lineas = [
+                    [`${modoEtiqueta} (${packElegido.toUpperCase()}) | ${titulo.toUpperCase()}`, pagado ? "#4ade80" : "#f5c451", `bold ${fSize + 2}px 'Share Tech Mono', monospace`],
+                    [`TIEMPO LOCAL : ${localMs}`, "#00f3ff", `${fSize}px 'Share Tech Mono', monospace`],
+                    [`SHA-256 REAL : ${hashReal}`, "#ffffff", `${fSize}px 'Share Tech Mono', monospace`],
+                    [`ARCHIVO      : ${file.name} | ${formatearPeso(file.size)}`, "#94a3b8", `${fSize}px 'Share Tech Mono', monospace`],
+                    [`DISPOSITIVO  : ${dev.plataforma} | ${dev.modelo} | ${dev.resolucion}`, "#cbd5e1", `${fSize}px 'Share Tech Mono', monospace`],
+                    [`GPS          : ${gps.texto} | Ref: ${partes}`, gps.ok ? "#4ade80" : "#fb7185", `${fSize}px 'Share Tech Mono', monospace`],
+                    [pagado ? `* Carga completada para colección/timeline.` : `* Vista previa de colección/timeline. Pack completo habilitado en dominio propio.`, pagado ? "#4ade80" : "#f5c451", `${Math.max(13, fSize - 2)}px 'Share Tech Mono', monospace`]
+                ];
+                for (const [txt, color, font] of lineas) {
+                    ctx.fillStyle = color;
+                    ctx.font = font;
+                    dibujarTextoAjustado(ctx, txt, padX, lineY, textMaxW);
+                    lineY += lineGap;
+                }
+
+                // Vista previa limpia en la ventana
+                const previewUrl = canvas.toDataURL("image/png");
+
+                // Copia para descarga: en demo lleva el sello de agua grande en el centro
+                const exportCanvas = document.createElement('canvas');
+                exportCanvas.width = canvas.width;
+                exportCanvas.height = canvas.height;
+                const exportCtx = exportCanvas.getContext('2d');
+                exportCtx.drawImage(canvas, 0, 0);
+                if (!pagado) {
+                    dibujarSelloAguaGrande(exportCtx, exportCanvas.width, exportCanvas.height);
+                }
+                const exportUrl = exportCanvas.toDataURL("image/png");
+
+                const stampId = Date.now();
+                const nombreBase = pagado ? "fechaya-pago" : "fechaya-demo";
+                const nombrePng = `${nombreBase}-${stampId}.png`;
+
+                const reporteTxt = [
+                    `Estado: ${pagado ? "PAGO FECHADO — CARGA COMPLETADA" : "DEMO FECHAYA — ACTIVA SUSCRIPCION ANUAL"}`,
+                    `Mercado Pago: ${URL_MERCADO_PAGO}`,
+                    `Pack: ${packElegido}`, `Titulo: ${titulo}`, `Ref: ${partes}`,
+                    `Local: ${localMs}`, `UTC: ${isoMs}`, `SHA-256: ${hashReal}`, `Archivo: ${file.name}`,
+                    `Peso: ${formatearPeso(file.size)}`, `Dispositivo: ${dev.plataforma} | ${dev.modelo}`, `GPS: ${gps.texto}`
+                ].join('\n');
+                const txtUrl = URL.createObjectURL(new Blob([reporteTxt], { type: 'text/plain;charset=utf-8' }));
+
+                const card = document.createElement('div');
+                card.className = 'doc-card';
+                card.innerHTML = `
+                    <div class="doc-img-wrap"><img src="${previewUrl}" alt="${titulo}"></div>
+                    <div class="meta-box">
+                        <strong>📄 ${titulo}</strong> (${modoEtiqueta} · ${packElegido})<br>
+                        <strong>⏱️ Tiempo:</strong> ${localMs}<br>
+                        <strong>🔒 SHA-256:</strong> ${hashReal}<br>
+                        <strong>📦 Peso:</strong> ${formatearPeso(file.size)}<br>
+                        <strong>🛰️ GPS:</strong> ${gps.texto}
+                    </div>
+                    <div class="actions">
+                        <a href="${exportUrl}" download="${nombrePng}" class="btn">📥 Descargar PNG</a>
+                        <a href="${txtUrl}" download="${nombreBase}-${stampId}.txt" class="btn btn-secondary">🧾 Acta .TXT</a>
+                    </div>
+                    <a href="${URL_MERCADO_PAGO}" target="_blank" rel="noopener noreferrer" class="btn-mp">
+                        💳 PAGAR SUSCRIPCIÓN ANUAL
+                    </a>
+                `;
+                document.getElementById('documentosGrid').prepend(card);
+
+                // Descarga automática ni bien termina de sellar
+                dispararDescargaCanvas(exportCanvas, nombrePng);
+            } catch (err) {
+                alert("Error al sellar: " + (err && err.message ? err.message : err));
+            } finally {
+                btn.disabled = false;
+                actualizarBannerEstado();
+            }
+        });
+    </script>
+</body>
+</html>
