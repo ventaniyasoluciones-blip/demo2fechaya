@@ -242,7 +242,7 @@
         }
         canvas { display: none; }
 
-        /* Modal celeste neón al descargar */
+        /* Modal celeste neón al descargar (controlado solo por display) */
         #modalPagoDescarga {
             position: fixed;
             inset: 0;
@@ -253,9 +253,6 @@
             justify-content: center;
             padding: 16px;
             backdrop-filter: blur(4px);
-        }
-        #modalPagoDescarga.activo {
-            display: flex;
         }
         .modal-pago-card {
             background: #050b14;
@@ -387,7 +384,7 @@
 
     <canvas id="canvasSello"></canvas>
 
-    <div id="modalPagoDescarga" hidden role="dialog" aria-modal="true">
+    <div id="modalPagoDescarga" role="dialog" aria-modal="true">
         <div class="modal-pago-card">
             <div style="font-size:0.78rem;letter-spacing:2px;color:#00f3ff;">✦ MODO DEMO ✦</div>
             <h2 class="modal-pago-titulo">ACTIVA SUSCRIPCION ANUAL</h2>
@@ -409,19 +406,17 @@
         const btnCerrarModalPago = document.getElementById('btnCerrarModalPago');
 
         function abrirModalPago() {
-            modalPago.hidden = false;
-            modalPago.classList.add('activo');
+            modalPago.style.display = 'flex';
         }
         function cerrarModalPago() {
-            modalPago.classList.remove('activo');
-            modalPago.hidden = true;
+            modalPago.style.display = 'none';
         }
         btnCerrarModalPago.addEventListener('click', cerrarModalPago);
         modalPago.addEventListener('click', (e) => {
             if (e.target === modalPago) cerrarModalPago();
         });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !modalPago.hidden) cerrarModalPago();
+            if (e.key === 'Escape' && modalPago.style.display === 'flex') cerrarModalPago();
         });
 
         function estaPagado() {
@@ -552,4 +547,62 @@
         }
 
         function cargarScriptExterno(src) {
-            return new
+            return new Promise((resolve, reject) => {
+                if (document.querySelector(`script[src="${src}"]`)) return resolve();
+                const s = document.createElement('script');
+                s.src = src;
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+
+        async function cargarDocumentoVisual(file) {
+            const esPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+            if (esPdf) {
+                await cargarScriptExterno('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                const buf = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+                const page = await pdf.getPage(1);
+                const viewport = page.getViewport({ scale: 1.5 });
+                const temp = document.createElement('canvas');
+                temp.width = viewport.width;
+                temp.height = viewport.height;
+                await page.render({ canvasContext: temp.getContext('2d'), viewport }).promise;
+                return temp;
+            }
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+                img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("No se pudo abrir la imagen.")); };
+                img.src = url;
+            });
+        }
+
+        async function generarQRSeguro(texto, size) {
+            try {
+                await cargarScriptExterno('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js');
+                return await new Promise((resolve) => {
+                    const host = document.createElement('div');
+                    host.style.position = 'fixed';
+                    host.style.left = '-9999px';
+                    document.body.appendChild(host);
+                    new QRCode(host, { text: texto, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+                    setTimeout(() => {
+                        const c = host.querySelector('canvas');
+                        const out = document.createElement('canvas');
+                        out.width = size; out.height = size;
+                        if (c) out.getContext('2d').drawImage(c, 0, 0, size, size);
+                        host.remove();
+                        resolve(c ? out : null);
+                    }, 80);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function dibujarMatasellos(ctx, x, y, radio, color, fechaCorta, horaMs, codigoCorto) {
+            ctx.save
